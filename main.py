@@ -1,54 +1,52 @@
-#!/usr/bin/env python3
-"""u-rainaaprilia-the-funniest-thing-your-phone-would-say-19233aef entry,
-variant 3.
+"""Build the phone's funniest one-liner and write it to the entry file.
 
-Writes the funniest line a phone could say if it could talk to
-/output/entry.txt. Python 3.13, standard library only, deterministic,
-no network at runtime. Outside the grader's container the
-MAKEFUN_OUTPUT_DIR environment variable stands in for /output:
-
-    mkdir -p out && MAKEFUN_OUTPUT_DIR=out python3 main.py
-
-The gate reads the file as UTF-8 text of 1 to 200 characters with at
-least one non-whitespace character, and the judge reads exactly the
-bytes written, so the line is written with no trailing line end.
-
-The joke: the phone rang faithfully through nine snoozes, and the
-owner still blamed it for being late. The punch lands in the last
-words, where the phone stops sounding like a gadget and starts
-sounding like an underappreciated coworker.
+The joke is assembled from three named clauses so each beat of the
+setup and the punchline stays readable on its own.
 """
 
 import os
 from pathlib import Path
 
-OUTPUT_DIR = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-
-SETUP = "You snoozed me nine times this morning, then blamed me for being late,"
-PUNCHLINE = "and I have never felt more like your coworker."
-
-LINE = f"{SETUP} {PUNCHLINE}"
+# Gate limits from the kit: the entry must be 1 to 200 characters.
+MIN_ENTRY_CHARS = 1
+MAX_ENTRY_CHARS = 200
 
 
-def validate_gate(text: str) -> str:
-    """Check the entry against the competition gate.
+def _clauses() -> list[str]:
+    """Return the joke's clauses in spoken order."""
+    setup = "You snoozed me nine times this morning,"
+    blame = "then blamed me for being late,"
+    punchline = "and I have never felt more like your coworker."
+    return [setup, blame, punchline]
 
-    The gate requires UTF-8 text between 1 and 200 characters that is
-    not whitespace only. Raises ValueError on any violation so a bad
-    entry can never reach the output file silently.
-    """
-    decoded = text.encode("utf-8").decode("utf-8")
-    if not 1 <= len(decoded) <= 200:
-        raise ValueError("entry must be 1 to 200 characters")
-    if not decoded.strip():
-        raise ValueError("entry must not be whitespace only")
-    return decoded
+
+def build_line() -> str:
+    """Join the clauses into the single entry line."""
+    return " ".join(_clauses())
+
+
+def validate_line(line: str) -> str:
+    """Reject a line the gate would refuse, else return it unchanged."""
+    if len(line) < MIN_ENTRY_CHARS or not line.strip():
+        raise ValueError("entry line must not be blank")
+    if len(line) > MAX_ENTRY_CHARS:
+        raise ValueError(
+            f"entry line is {len(line)} chars, over the {MAX_ENTRY_CHARS} cap"
+        )
+    return line
+
+
+def entry_path() -> Path:
+    """Resolve the output file, honouring the harness override."""
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    return Path(output_dir) / "entry.txt"
 
 
 def main() -> None:
-    text = validate_gate(LINE)
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUTPUT_DIR / "entry.txt").write_text(text, encoding="utf-8")
+    line = validate_line(build_line())
+    path = entry_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(line, encoding="utf-8")
 
 
 if __name__ == "__main__":
