@@ -9,7 +9,7 @@ The funniest line a phone could say if it could talk, judged over a longer run w
 ## Run it
 
 ```sh
-python3
+python3 main.py
 ```
 
 ---
